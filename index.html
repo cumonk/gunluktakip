@@ -645,6 +645,7 @@
       <div class="section">
         <h3 class="section-title">Kayıt Durumu</h3>
         <div id="storageStatusText" style="font-size:0.86rem;color:var(--muted);"></div>
+        <div id="syncStatusText" class="hint" style="margin-top:8px;"></div>
       </div>
       <div class="section">
         <h3 class="section-title">Yedekleme</h3>
@@ -855,6 +856,7 @@
     function saveState() {
       safeSet(STORAGE_KEY, JSON.stringify(state));
       if (!storagePersistent) showToast("Kaydedilemedi! Ayarlar bölümüne bakın.");
+      scheduleSync();
     }
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1442,7 +1444,7 @@
       } catch (e) { showToast("Yedek alınamadı."); }
     }
     function resetDemoData() {
-      if (!confirm("Tüm kişiler, görevler ve işaretler silinip örneklere dönülecek. Emin misiniz?")) return;
+      if (!confirm("Tüm kişiler, görevler ve işaretler TÜM CİHAZLARDA silinip örneklere dönülecek. Emin misiniz?")) return;
       state = defaultState();
       saveState();
       renderAll();
@@ -1510,7 +1512,111 @@
     if (state.pin && !state.unlocked) {
       document.getElementById("lockScreen").classList.add("open");
     }
+
+    /* ---------- bulut eşitleme ---------- */
+    const SYNC_KEY = "gunluk_takip_sync_ortak";
+    let sync = {};
+    try { sync = JSON.parse(safeGet(SYNC_KEY) || "{}") || {}; } catch (e) {}
+    let syncBusy = false, syncTimer = null;
+
+    function shared(o) {
+      return JSON.parse(JSON.stringify({ profiles: o.profiles, tasks: o.tasks, completions: o.completions || {}, meals: o.meals || {} }));
+    }
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    /* Bu cihazda değişen kayıt korunur, değişmeyen buluttan alınır */
+    function pick(b, l, r) { return same(l, b) ? r : l; }
+    function mergeMap(b, l, r) {
+      const out = {};
+      Object.keys({ ...r, ...l }).forEach(k => { const v = pick(b[k], l[k], r[k]); if (v !== undefined) out[k] = v; });
+      return out;
+    }
+    function mergeList(b, l, r) {
+      const map = a => Object.fromEntries(a.map(x => [x.id, x]));
+      return Object.values(mergeMap(map(b), map(l), map(r)));
+    }
+    function withoutSamples(local) {
+      const d = defaultState();
+      const plain = x => JSON.stringify({ ...x, anchorDate: "", onceDate: "" });
+      const samples = new Set([...d.tasks, ...d.profiles].map(plain));
+      const sampleMeal = JSON.stringify(Object.values(d.meals)[0]);
+      return {
+        profiles: local.profiles.filter(x => !samples.has(plain(x))),
+        tasks: local.tasks.filter(x => !samples.has(plain(x))),
+        completions: local.completions,
+        meals: Object.fromEntries(Object.entries(local.meals).filter(([, v]) => JSON.stringify(v) !== sampleMeal))
+      };
+    }
+    function isEmpty(o) {
+      return !o.profiles.length && !o.tasks.length && !Object.keys(o.completions).length && !Object.keys(o.meals).length;
+    }
+    function syncStatus(text) { document.getElementById("syncStatusText").textContent = text; }
+    function scheduleSync() {
+      if (sync.base && same(shared(state), sync.base)) return;
+      syncStatus("Buluta kaydedilmeyi bekliyor…");
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(runSync, 600);
+    }
+    async function api(body) {
+      const res = await fetch("/api/gunluk", {
+        method: body ? "POST" : "GET", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (res.status === 409) return { conflict: true };
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }
+    async function runSync() {
+      if (syncBusy) return;
+      syncBusy = true;
+      try {
+        for (let i = 0; i < 4; i++) {
+          const remote = await api();
+          const local = shared(state);
+          let next = local;
+          if (remote.data) {
+            const r = shared(remote.data);
+            const b = sync.base || { profiles: [], tasks: [], completions: {}, meals: {} };
+            const l = sync.base ? local : withoutSamples(local);
+            next = {
+              profiles: mergeList(b.profiles, l.profiles, r.profiles),
+              tasks: mergeList(b.tasks, l.tasks, r.tasks),
+              completions: mergeMap(b.completions, l.completions, r.completions),
+              meals: mergeMap(b.meals, l.meals, r.meals)
+            };
+          } else if (!sync.base && isEmpty(withoutSamples(local))) {
+            /* Hiç kullanılmamış tarayıcı buluta örnek veri yazmasın */
+            syncStatus("● Bulutta henüz kayıt yok. İlk değişiklikte kaydedilecek.");
+            break;
+          }
+          if (!same(next, local)) {
+            Object.assign(state, shared(next));
+            if (state.activeProfileId !== "all" && !state.profiles.some(p => p.id === state.activeProfileId)) state.activeProfileId = "all";
+            safeSet(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+          }
+          if (!remote.data || !same(next, shared(remote.data))) {
+            const out = await api({ data: next, version: remote.version });
+            if (out.conflict) continue;
+          }
+          sync.base = shared(next);
+          safeSet(SYNC_KEY, JSON.stringify(sync));
+          syncStatus("● Buluta kaydedildi (" + new Date().toLocaleTimeString("tr-TR") + ")");
+          break;
+        }
+      } catch (e) {
+        syncStatus("● Buluta kaydedilemedi (" + e.message + "). Kayıt bu cihazda duruyor, tekrar denenecek.");
+      }
+      syncBusy = false;
+      if (sync.base && !same(shared(state), sync.base)) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, 8000); }
+    }
     renderAll();
+
+    syncStatus("Eşitleniyor…");
+    runSync();
+    window.addEventListener("online", runSync);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) runSync(); });
+    setInterval(runSync, 30000);
 
     document.getElementById("pinUnlockInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockWithPin(); });
     /* Gün değiştiyse uygulamaya dönünce bugüne geç */
