@@ -164,15 +164,18 @@
       flex-shrink: 0;
       box-shadow: 0 2px 6px rgba(28, 40, 51, 0.04);
     }
-    .profile-chip-wrap.active {
-      background: var(--primary);
-      border-color: var(--primary);
+    .profile-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      margin-left: 10px;
+      flex-shrink: 0;
     }
     .profile-chip-btn {
       border: 0;
       background: transparent;
       color: var(--text);
-      padding: 6px 12px;
+      padding: 6px 10px 6px 7px;
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
@@ -183,7 +186,7 @@
     }
     .profile-edit-btn {
       border: 0;
-      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      border-left: 1px solid rgba(255, 255, 255, 0.28);
       background: transparent;
       color: #fff;
       padding: 6px 9px 6px 7px;
@@ -289,10 +292,13 @@
       display: flex;
       align-items: flex-start;
       gap: 10px;
-      padding: 10px 0;
-      border-top: 1px solid #eef2f6;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      margin-bottom: 7px;
+      transition: transform 0.12s ease;
     }
-    .task-item:first-of-type { border-top: 0; padding-top: 4px; }
+    .task-item:last-child { margin-bottom: 0; }
     .task-check {
       width: 23px;
       height: 23px;
@@ -314,7 +320,7 @@
     }
     .task-body { flex: 1; min-width: 0; }
     .task-title { font-weight: 600; font-size: 0.94rem; color: var(--text); }
-    .task-title.done { text-decoration: line-through; color: #8a99a8; }
+    .task-title.done { text-decoration: line-through; color: #7e8d9c; }
     .task-meta {
       display: flex;
       flex-wrap: wrap;
@@ -325,17 +331,18 @@
     .badge {
       padding: 2px 8px;
       border-radius: 999px;
-      background: #f0f4f8;
+      background: rgba(255, 255, 255, 0.78);
       color: var(--muted);
       font-weight: 600;
     }
     .badge.once { background: var(--once-soft); color: var(--once); }
     .badge.interval { background: var(--warn-soft); color: var(--warn); }
     .badge.time { background: var(--primary-soft); color: var(--primary); }
+    .badge.person { border: 1px solid rgba(0, 0, 0, 0.06); }
     .task-actions { display: flex; gap: 3px; }
     .icon-btn {
       border: 0;
-      background: #f3f6fa;
+      background: rgba(255, 255, 255, 0.8);
       color: var(--muted);
       cursor: pointer;
       padding: 5px 7px;
@@ -387,7 +394,6 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .cal-mini.once { background: var(--once-soft); color: var(--once); }
     .meal-grid { display: grid; gap: 9px; }
     .meal-row label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .input, .select {
@@ -410,6 +416,25 @@
       gap: 6px;
       align-items: center;
       margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .color-swatches {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid rgba(0, 0, 0, 0.14);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch-btn.selected {
+      border-color: #1c2833;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2b6b84;
     }
     .bottom-nav {
       position: fixed;
@@ -586,9 +611,9 @@
 
     <div id="view-settings" style="display:none;">
       <div class="section">
-        <h3 class="section-title">Profiller (İsim Düzenleme)</h3>
+        <h3 class="section-title">Kişiler ve Renkleri</h3>
         <div id="profileManageList"></div>
-        <button class="btn btn-soft" onclick="addNewProfile()">+ Yeni Profil Ekle</button>
+        <button class="btn btn-soft" onclick="addNewProfile()">+ Yeni Kişi Ekle</button>
       </div>
       <div class="section">
         <h3 class="section-title">PIN Kilidi</h3>
@@ -622,6 +647,11 @@
     <div class="modal">
       <h3 id="taskModalTitle">Yeni Görev</h3>
       <div class="field"><label>Başlık</label><input id="taskTitle" class="input" placeholder="Örn: D3 Vitamini" /></div>
+      <div class="field">
+        <label>Bu etkinlik kimin için kaydedilsin?</label>
+        <select id="taskProfile" class="select"></select>
+        <div class="hint">Her kişinin görevleri kendi açık pastel renginde görünür.</div>
+      </div>
       <div class="field">
         <label>Tür / Kategori</label>
         <select id="taskCategory" class="select">
@@ -684,6 +714,19 @@
     const DOW_TR = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
     const MONTHS_TR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 
+    const PERSON_PALETTES = [
+      { id: "sky",    bg: "#e8f3fa", border: "#c7e0f0", dot: "#3a89b8", text: "#1e5678" },
+      { id: "mint",   bg: "#e7f6ef", border: "#c2e7d6", dot: "#2b9468", text: "#1a5e42" },
+      { id: "peach",  bg: "#fdf0e8", border: "#f5d4c1", dot: "#d97a43", text: "#7f411c" },
+      { id: "lilac",  bg: "#f1ecfb", border: "#dcd1f5", dot: "#7b61c4", text: "#493482" },
+      { id: "rose",   bg: "#fcecf2", border: "#f4cedc", dot: "#c95b84", text: "#782b48" },
+      { id: "butter", bg: "#fbf6e4", border: "#efe2b4", dot: "#c49a28", text: "#6f5510" }
+    ];
+
+    function getPalette(paletteId, idx = 0) {
+      return PERSON_PALETTES.find(p => p.id === paletteId) || PERSON_PALETTES[idx % PERSON_PALETTES.length];
+    }
+
     function toIsoDate(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -713,8 +756,8 @@
     function defaultState() {
       return {
         profiles: [
-          { id: "p-child", name: "Çocuk" },
-          { id: "p-self", name: "Kendim" }
+          { id: "p-child", name: "Çocuk", palette: "sky" },
+          { id: "p-self", name: "Kendim", palette: "mint" }
         ],
         activeProfileId: "p-child",
         activeDate: TODAY_ISO,
@@ -746,7 +789,12 @@
         const raw = safeGet(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed };
+        const merged = { ...defaultState(), ...parsed };
+        merged.profiles = (merged.profiles || []).map((p, idx) => ({
+          ...p,
+          palette: p.palette || PERSON_PALETTES[idx % PERSON_PALETTES.length].id
+        }));
+        return merged;
       } catch (e) {
         return defaultState();
       }
@@ -761,10 +809,17 @@
       setTimeout(() => el.classList.remove("show"), 2000);
     }
 
+    function getProfile(id) {
+      const idx = state.profiles.findIndex(p => p.id === id);
+      if (idx === -1) return { id, name: "Kişi", palette: getPalette(null, 0) };
+      const p = state.profiles[idx];
+      return { ...p, palette: getPalette(p.palette, idx) };
+    }
+
     function getRepeatType(t) { return t.repeatType || "daily"; }
 
     function isTaskDueOnDate(task, iso) {
-      if (task.profileId !== state.activeProfileId) return false;
+      if (state.activeProfileId !== "all" && task.profileId !== state.activeProfileId) return false;
       const type = getRepeatType(task);
       if (type === "once") return task.onceDate === iso;
 
@@ -797,12 +852,14 @@
       return { text: "Her gün", cls: "" };
     }
 
-    function completionKey(taskId, iso) {
-      return `${state.activeProfileId}:${iso}:${taskId}`;
+    function completionKey(task, iso) {
+      return `${task.profileId}:${iso}:${task.id}`;
     }
 
     function toggleTaskDone(taskId) {
-      const key = completionKey(taskId, state.activeDate);
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const key = completionKey(task, state.activeDate);
       state.completions[key] = !state.completions[key];
       saveState();
       renderAll();
@@ -839,10 +896,11 @@
     }
 
     function addNewProfile() {
-      const name = prompt("Yeni profil adı:");
+      const name = prompt("Yeni kişi / profil adı:");
       if (!name || !name.trim()) return;
+      const palette = PERSON_PALETTES[state.profiles.length % PERSON_PALETTES.length].id;
       const id = "p-" + Date.now();
-      state.profiles.push({ id, name: name.trim() });
+      state.profiles.push({ id, name: name.trim(), palette });
       state.activeProfileId = id;
       saveState();
       renderAll();
@@ -879,14 +937,38 @@
     function renderProfiles() {
       const row = document.getElementById("profilesRow");
       row.innerHTML = "";
-      state.profiles.forEach(p => {
+
+      const allWrap = document.createElement("div");
+      allWrap.className = "profile-chip-wrap";
+      const allBtn = document.createElement("button");
+      allBtn.className = "profile-chip-btn";
+      allBtn.textContent = "Tümü";
+      if (state.activeProfileId === "all") {
+        allWrap.style.background = "#1f5368";
+        allWrap.style.borderColor = "#1f5368";
+        allBtn.style.color = "#fff";
+      }
+      allBtn.onclick = () => { state.activeProfileId = "all"; saveState(); renderAll(); };
+      allWrap.appendChild(allBtn);
+      row.appendChild(allWrap);
+
+      state.profiles.forEach((p, idx) => {
+        const pal = getPalette(p.palette, idx);
         const isActive = p.id === state.activeProfileId;
         const wrap = document.createElement("div");
         wrap.className = "profile-chip-wrap" + (isActive ? " active" : "");
+        wrap.style.background = isActive ? pal.dot : pal.bg;
+        wrap.style.borderColor = isActive ? pal.dot : pal.border;
+
+        const dot = document.createElement("span");
+        dot.className = "profile-dot";
+        dot.style.background = isActive ? "#fff" : pal.dot;
+        wrap.appendChild(dot);
 
         const btn = document.createElement("button");
         btn.className = "profile-chip-btn";
         btn.textContent = p.name;
+        btn.style.color = isActive ? "#fff" : pal.text;
         btn.onclick = () => { state.activeProfileId = p.id; saveState(); renderAll(); };
         wrap.appendChild(btn);
 
@@ -912,11 +994,13 @@
       const box = document.getElementById("profileManageList");
       if (!box) return;
       box.innerHTML = "";
-      state.profiles.forEach(p => {
+      state.profiles.forEach((p, idx) => {
         const row = document.createElement("div");
         row.className = "profile-manage-row";
         const inp = document.createElement("input");
         inp.className = "input";
+        inp.style.flex = "1";
+        inp.style.minWidth = "140px";
         inp.value = p.name;
         inp.onchange = () => {
           const val = inp.value.trim();
@@ -926,11 +1010,30 @@
           renderProfiles();
           showToast("Profil adı kaydedildi.");
         };
+
+        const swatches = document.createElement("div");
+        swatches.className = "color-swatches";
+        PERSON_PALETTES.forEach(pal => {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "swatch-btn" + ((p.palette || PERSON_PALETTES[idx % PERSON_PALETTES.length].id) === pal.id ? " selected" : "");
+          sw.style.background = pal.bg;
+          sw.title = pal.id;
+          sw.onclick = () => {
+            p.palette = pal.id;
+            saveState();
+            renderAll();
+            showToast("Kişi rengi güncellendi.");
+          };
+          swatches.appendChild(sw);
+        });
+
         const del = document.createElement("button");
         del.className = "btn btn-danger";
         del.textContent = "Sil";
         del.onclick = () => deleteProfile(p.id);
         row.appendChild(inp);
+        row.appendChild(swatches);
         row.appendChild(del);
         box.appendChild(row);
       });
@@ -946,7 +1049,7 @@
 
     function renderTasks() {
       const dueTasks = state.tasks.filter(t => isTaskDueOnDate(t, state.activeDate));
-      const doneCount = dueTasks.filter(t => !!state.completions[completionKey(t.id, state.activeDate)]).length;
+      const doneCount = dueTasks.filter(t => !!state.completions[completionKey(t, state.activeDate)]).length;
       const pct = dueTasks.length ? Math.round((doneCount / dueTasks.length) * 100) : 0;
       document.getElementById("summaryText").textContent = `${doneCount} / ${dueTasks.length} Tamamlandı`;
       document.getElementById("summaryPct").textContent = `${pct}%`;
@@ -954,10 +1057,10 @@
 
       let list = dueTasks;
       if (state.filter === "all") {
-        list = state.tasks.filter(t => t.profileId === state.activeProfileId);
+        list = state.tasks.filter(t => state.activeProfileId === "all" || t.profileId === state.activeProfileId);
       } else if (state.filter === "upcoming") {
         const next7 = Array.from({ length: 7 }, (_, i) => addDaysIso(state.activeDate, i));
-        list = state.tasks.filter(t => t.profileId === state.activeProfileId && next7.some(d => isTaskDueOnDate(t, d)));
+        list = state.tasks.filter(t => (state.activeProfileId === "all" || t.profileId === state.activeProfileId) && next7.some(d => isTaskDueOnDate(t, d)));
       }
 
       const categories = ["Takviyeler", "Gıdalar", "Banyo", "Diğer", "Genel Görevler"];
@@ -976,15 +1079,20 @@
         sec.className = "section";
         sec.innerHTML = `<h3 class="section-title ${getCatClass(cat)}">${cat}</h3>`;
         items.forEach(t => {
-          const isDone = !!state.completions[completionKey(t.id, state.activeDate)];
+          const prof = getProfile(t.profileId);
+          const pal = prof.palette;
+          const isDone = !!state.completions[completionKey(t, state.activeDate)];
           const badge = formatRepeatBadge(t);
           const row = document.createElement("div");
           row.className = "task-item";
+          row.style.background = pal.bg;
+          row.style.borderColor = pal.border;
           row.innerHTML = `
-            <button class="task-check ${isDone ? "done" : ""}" onclick="toggleTaskDone('${t.id}')">${isDone ? "✓" : ""}</button>
+            <button class="task-check ${isDone ? "done" : ""}" style="${isDone ? "" : `border-color:${pal.dot};`}" onclick="toggleTaskDone('${t.id}')">${isDone ? "✓" : ""}</button>
             <div class="task-body">
               <div class="task-title ${isDone ? "done" : ""}">${escapeHtml(t.title)}</div>
               <div class="task-meta">
+                <span class="badge person" style="background:#fff;color:${pal.text};">${escapeHtml(prof.name)}</span>
                 ${t.time ? `<span class="badge time">${t.time}</span>` : ""}
                 <span class="badge ${badge.cls}">${badge.text}</span>
                 ${t.silent ? `<span class="badge">Sessiz</span>` : ""}
@@ -1037,7 +1145,10 @@
           (iso === state.activeDate ? " selected" : "");
         cell.onclick = () => { state.activeDate = iso; saveState(); renderAll(); };
         cell.innerHTML = `<span class="cal-num">${cur.getDate()}</span>` +
-          due.slice(0, 2).map(t => `<span class="cal-mini ${getRepeatType(t) === "once" ? "once" : ""}">${escapeHtml(t.title)}</span>`).join("") +
+          due.slice(0, 2).map(t => {
+            const pal = getProfile(t.profileId).palette;
+            return `<span class="cal-mini" style="background:${pal.bg};color:${pal.text};">${escapeHtml(t.title)}</span>`;
+          }).join("") +
           (due.length > 2 ? `<span class="cal-mini">+${due.length - 2}</span>` : "");
         grid.appendChild(cell);
       }
@@ -1046,16 +1157,23 @@
       const dayTasks = state.tasks.filter(t => isTaskDueOnDate(t, state.activeDate));
       detail.innerHTML = `<h3 class="section-title">${formatDateTr(state.activeDate)}</h3>` +
         (dayTasks.length
-          ? dayTasks.map(t => `<div class="task-item"><div class="task-body"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta">${t.time ? `<span class="badge time">${t.time}</span>` : ""}<span class="badge ${formatRepeatBadge(t).cls}">${formatRepeatBadge(t).text}</span></div></div></div>`).join("")
+          ? dayTasks.map(t => {
+              const prof = getProfile(t.profileId);
+              const pal = prof.palette;
+              return `<div class="task-item" style="background:${pal.bg};border-color:${pal.border};"><div class="task-body"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta"><span class="badge person" style="background:#fff;color:${pal.text};">${escapeHtml(prof.name)}</span>${t.time ? `<span class="badge time">${t.time}</span>` : ""}<span class="badge ${formatRepeatBadge(t).cls}">${formatRepeatBadge(t).text}</span></div></div></div>`;
+            }).join("")
           : `<div style="color:var(--muted);font-size:0.88rem;">Bu gün için planlı görev yok.</div>`);
     }
 
+    function getMealProfileKey() {
+      return state.activeProfileId === "all" ? (state.profiles[0]?.id || "p-child") : state.activeProfileId;
+    }
     function getMealObj(iso) {
-      const key = `${state.activeProfileId}:${iso}`;
+      const key = `${getMealProfileKey()}:${iso}`;
       return state.meals[key] || { breakfast: "", lunch: "", dinner: "", snack: "" };
     }
     function saveMealField(field, val) {
-      const key = `${state.activeProfileId}:${state.activeDate}`;
+      const key = `${getMealProfileKey()}:${state.activeDate}`;
       state.meals[key] = { ...getMealObj(state.activeDate), [field]: val };
       saveState();
       renderWeeklyMeals();
@@ -1082,6 +1200,18 @@
       }
     }
 
+    function populateTaskProfileSelect(selectedId) {
+      const sel = document.getElementById("taskProfile");
+      sel.innerHTML = "";
+      state.profiles.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        if (p.id === selectedId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
     function openTaskModal(taskId = null) {
       editingTaskId = taskId;
       const modal = document.getElementById("taskModal");
@@ -1089,6 +1219,7 @@
       if (taskId) {
         const t = state.tasks.find(x => x.id === taskId);
         document.getElementById("taskTitle").value = t.title;
+        populateTaskProfileSelect(t.profileId);
         document.getElementById("taskCategory").value = t.category || "Diğer";
         document.getElementById("taskTime").value = t.time || "";
         document.getElementById("taskRepeatType").value = getRepeatType(t);
@@ -1098,7 +1229,9 @@
         document.getElementById("taskOnceDate").value = t.onceDate || state.activeDate;
         document.getElementById("taskSilent").checked = !!t.silent;
       } else {
+        const defaultProfId = state.activeProfileId === "all" ? (state.profiles[0]?.id || "p-child") : state.activeProfileId;
         document.getElementById("taskTitle").value = "";
+        populateTaskProfileSelect(defaultProfId);
         document.getElementById("taskCategory").value = "Takviyeler";
         document.getElementById("taskTime").value = "";
         document.getElementById("taskRepeatType").value = "daily";
@@ -1141,12 +1274,13 @@
     function saveTask() {
       const title = document.getElementById("taskTitle").value.trim();
       if (!title) { showToast("Görev başlığı girin."); return; }
+      const profileId = document.getElementById("taskProfile").value || state.profiles[0]?.id || "p-child";
       const repeatType = document.getElementById("taskRepeatType").value;
       const onceDate = document.getElementById("taskOnceDate").value || state.activeDate;
       const anchorDate = document.getElementById("taskStartDate").value || state.activeDate;
       const payload = {
         id: editingTaskId || ("t-" + Date.now()),
-        profileId: state.activeProfileId,
+        profileId,
         title,
         category: document.getElementById("taskCategory").value,
         time: document.getElementById("taskTime").value,
@@ -1229,20 +1363,21 @@
         if (!("Notification" in window) || Notification.permission !== "granted") return;
         const now = new Date();
         const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const prevProfile = state.activeProfileId;
+        state.activeProfileId = "all";
         state.tasks.forEach(t => {
           if (!t.time || t.time !== hhmm) return;
-          const prevProfile = state.activeProfileId;
-          state.activeProfileId = t.profileId;
           const due = isTaskDueOnDate(t, TODAY_ISO);
-          const done = !!state.completions[completionKey(t.id, TODAY_ISO)];
-          state.activeProfileId = prevProfile;
+          const done = !!state.completions[completionKey(t, TODAY_ISO)];
           if (!due || done) return;
           const key = `${TODAY_ISO}:${hhmm}:${t.id}`;
           if (state.notifiedKeys[key]) return;
           state.notifiedKeys[key] = true;
           saveState();
-          new Notification("Günlük Takip", { body: t.title, silent: !!t.silent });
+          const profName = getProfile(t.profileId).name;
+          new Notification("Günlük Takip", { body: `${profName}: ${t.title}`, silent: !!t.silent });
         });
+        state.activeProfileId = prevProfile;
       } catch (e) {}
     }
 
