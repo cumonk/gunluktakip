@@ -573,9 +573,9 @@
       </div>
 
       <div class="sub-tabs">
+        <button class="sub-tab" data-filter="yesterday" onclick="setFilter('yesterday')">Dün</button>
         <button class="sub-tab active" data-filter="today" onclick="setFilter('today')">Bugün</button>
-        <button class="sub-tab" data-filter="all" onclick="setFilter('all')">Tümü</button>
-        <button class="sub-tab" data-filter="upcoming" onclick="setFilter('upcoming')">Yaklaşan</button>
+        <button class="sub-tab" data-filter="tomorrow" onclick="setFilter('tomorrow')">Yarın</button>
       </div>
 
       <div id="tasksContainer"></div>
@@ -856,13 +856,17 @@
       return `${task.profileId}:${iso}:${task.id}`;
     }
 
-    function toggleTaskDone(taskId) {
+    function toggleTaskDoneOnDate(taskId, targetDate) {
       const task = state.tasks.find(t => t.id === taskId);
       if (!task) return;
-      const key = completionKey(task, state.activeDate);
+      const iso = targetDate || state.activeDate;
+      const key = completionKey(task, iso);
       state.completions[key] = !state.completions[key];
       saveState();
       renderAll();
+    }
+    function toggleTaskDone(taskId) {
+      toggleTaskDoneOnDate(taskId, state.activeDate);
     }
 
     function stepDate(delta) {
@@ -889,9 +893,15 @@
       renderAll();
     }
 
+    function getFilterTargetDate() {
+      if (state.filter === "yesterday") return addDaysIso(state.activeDate, -1);
+      if (state.filter === "tomorrow") return addDaysIso(state.activeDate, 1);
+      return state.activeDate;
+    }
+
     function setFilter(filter) {
       state.filter = filter;
-      document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.filter === filter));
+      saveState();
       renderTasks();
     }
 
@@ -1048,27 +1058,25 @@
     }
 
     function renderTasks() {
-      const dueTasks = state.tasks.filter(t => isTaskDueOnDate(t, state.activeDate));
-      const doneCount = dueTasks.filter(t => !!state.completions[completionKey(t, state.activeDate)]).length;
+      const currentFilter = ["yesterday", "today", "tomorrow"].includes(state.filter) ? state.filter : "today";
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.filter === currentFilter));
+
+      const targetDate = getFilterTargetDate();
+      const dueTasks = state.tasks.filter(t => isTaskDueOnDate(t, targetDate));
+      const doneCount = dueTasks.filter(t => !!state.completions[completionKey(t, targetDate)]).length;
       const pct = dueTasks.length ? Math.round((doneCount / dueTasks.length) * 100) : 0;
-      document.getElementById("summaryText").textContent = `${doneCount} / ${dueTasks.length} Tamamlandı`;
+      const filterLabel = currentFilter === "yesterday" ? "Dün" : currentFilter === "tomorrow" ? "Yarın" : "Bugün";
+      document.getElementById("summaryText").textContent = `${filterLabel} (${formatShortTr(targetDate)}): ${doneCount} / ${dueTasks.length} Tamamlandı`;
       document.getElementById("summaryPct").textContent = `${pct}%`;
       document.getElementById("progressFill").style.width = `${pct}%`;
 
-      let list = dueTasks;
-      if (state.filter === "all") {
-        list = state.tasks.filter(t => state.activeProfileId === "all" || t.profileId === state.activeProfileId);
-      } else if (state.filter === "upcoming") {
-        const next7 = Array.from({ length: 7 }, (_, i) => addDaysIso(state.activeDate, i));
-        list = state.tasks.filter(t => (state.activeProfileId === "all" || t.profileId === state.activeProfileId) && next7.some(d => isTaskDueOnDate(t, d)));
-      }
-
+      const list = dueTasks;
       const categories = ["Takviyeler", "Gıdalar", "Banyo", "Diğer", "Genel Görevler"];
       const container = document.getElementById("tasksContainer");
       container.innerHTML = "";
 
       if (!list.length) {
-        container.innerHTML = '<div class="section" style="color:var(--muted);text-align:center;">Bu görünümde görev yok.</div>';
+        container.innerHTML = `<div class="section" style="color:var(--muted);text-align:center;">${filterLabel} için planlı görev yok.</div>`;
         return;
       }
 
@@ -1081,14 +1089,14 @@
         items.forEach(t => {
           const prof = getProfile(t.profileId);
           const pal = prof.palette;
-          const isDone = !!state.completions[completionKey(t, state.activeDate)];
+          const isDone = !!state.completions[completionKey(t, targetDate)];
           const badge = formatRepeatBadge(t);
           const row = document.createElement("div");
           row.className = "task-item";
           row.style.background = pal.bg;
           row.style.borderColor = pal.border;
           row.innerHTML = `
-            <button class="task-check ${isDone ? "done" : ""}" style="${isDone ? "" : `border-color:${pal.dot};`}" onclick="toggleTaskDone('${t.id}')">${isDone ? "✓" : ""}</button>
+            <button class="task-check ${isDone ? "done" : ""}" style="${isDone ? "" : `border-color:${pal.dot};`}" onclick="toggleTaskDoneOnDate('${t.id}', '${targetDate}')">${isDone ? "✓" : ""}</button>
             <div class="task-body">
               <div class="task-title ${isDone ? "done" : ""}">${escapeHtml(t.title)}</div>
               <div class="task-meta">
