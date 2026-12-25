@@ -355,10 +355,14 @@
       justify-content: space-between;
       margin-bottom: 10px;
     }
+    #view-calendar .section {
+      overflow: hidden;
+    }
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
     }
     .cal-dow {
       text-align: center;
@@ -368,16 +372,18 @@
       padding: 4px 0;
     }
     .cal-day {
-      min-height: 74px;
+      min-height: 72px;
+      min-width: 0;
+      overflow: hidden;
       border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 5px;
+      border-radius: 10px;
+      padding: 4px;
       background: var(--card);
       cursor: pointer;
       text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
     .cal-day.muted { opacity: 0.4; background: #f6f8fb; }
     .cal-day.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
@@ -439,28 +445,38 @@
     .bottom-nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
+      width: 100%;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
       border-top: 1px solid var(--line);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-      z-index: 25;
-      box-shadow: 0 -2px 12px rgba(16, 24, 40, 0.04);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      z-index: 60;
+      box-shadow: 0 -3px 14px rgba(16, 24, 40, 0.06);
+      transform: translateZ(0);
     }
     .nav-btn {
       border: 0;
       background: transparent;
       color: var(--muted);
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 6px 4px;
-      border-radius: 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .nav-icon {
+      font-size: 1.32rem;
+      line-height: 1;
+      display: block;
     }
     .nav-btn.active { color: var(--primary-dark); background: var(--primary-soft); }
     .modal-backdrop {
@@ -637,10 +653,9 @@
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="tasks" onclick="switchTab('tasks')"><span>✓</span><span>Görevler</span></button>
-    <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')"><span>▦</span><span>Takvim</span></button>
-    <button class="nav-btn" data-tab="meals" onclick="switchTab('meals')"><span>◔</span><span>Yemek</span></button>
-    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span>⚙</span><span>Ayarlar</span></button>
+    <button class="nav-btn active" data-tab="tasks" onclick="switchTab('tasks')"><span class="nav-icon">✓</span><span>Görevler</span></button>
+    <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')"><span class="nav-icon">▦</span><span>Takvim</span></button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span class="nav-icon">⚙</span><span>Ayarlar</span></button>
   </nav>
 
   <div id="taskModal" class="modal-backdrop">
@@ -883,13 +898,15 @@
     }
 
     function switchTab(tab) {
-      state.tab = tab;
+      const validTab = ["tasks", "calendar", "settings"].includes(tab) ? tab : "tasks";
+      state.tab = validTab;
       saveState();
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.getElementById("view-tasks").style.display = tab === "tasks" ? "" : "none";
-      document.getElementById("view-calendar").style.display = tab === "calendar" ? "" : "none";
-      document.getElementById("view-meals").style.display = tab === "meals" ? "" : "none";
-      document.getElementById("view-settings").style.display = tab === "settings" ? "" : "none";
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === validTab));
+      document.getElementById("view-tasks").style.display = validTab === "tasks" ? "" : "none";
+      document.getElementById("view-calendar").style.display = validTab === "calendar" ? "" : "none";
+      const mealsEl = document.getElementById("view-meals");
+      if (mealsEl) mealsEl.style.display = "none";
+      document.getElementById("view-settings").style.display = validTab === "settings" ? "" : "none";
       renderAll();
     }
 
@@ -1394,6 +1411,15 @@
     }
 
     function renderAll() {
+      const validTab = ["tasks", "calendar", "settings"].includes(state.tab) ? state.tab : "tasks";
+      state.tab = validTab;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === validTab));
+      document.getElementById("view-tasks").style.display = validTab === "tasks" ? "" : "none";
+      document.getElementById("view-calendar").style.display = validTab === "calendar" ? "" : "none";
+      const mealsEl = document.getElementById("view-meals");
+      if (mealsEl) mealsEl.style.display = "none";
+      document.getElementById("view-settings").style.display = validTab === "settings" ? "" : "none";
+
       document.getElementById("activeDateLabel").textContent = formatDateTr(state.activeDate);
       document.getElementById("pinSettingInput").value = state.pin || "";
       renderProfiles();
