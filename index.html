@@ -643,9 +643,17 @@
         </div>
       </div>
       <div class="section">
+        <h3 class="section-title">Kayıt Durumu</h3>
+        <div id="storageStatusText" style="font-size:0.86rem;color:var(--muted);"></div>
+      </div>
+      <div class="section">
         <h3 class="section-title">Yedekleme</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-soft" onclick="exportBackup()">JSON Dışa Aktar</button>
+          <label class="btn" style="cursor:pointer;display:inline-flex;align-items:center;">
+            JSON İçe Aktar
+            <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
+          </label>
           <button class="btn" onclick="resetDemoData()">Varsayılan Örneklere Dön</button>
         </div>
       </div>
@@ -718,11 +726,31 @@
 
   <script>
     const MEMORY_STORAGE = {};
+    let storagePersistent = false;
+    function checkStoragePersistent() {
+      try {
+        const testKey = "__gt_test__";
+        window.localStorage.setItem(testKey, "1");
+        const ok = window.localStorage.getItem(testKey) === "1";
+        window.localStorage.removeItem(testKey);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+    storagePersistent = checkStoragePersistent();
+
     function safeGet(key) {
       try { return window.localStorage.getItem(key); } catch (e) { return MEMORY_STORAGE[key] || null; }
     }
     function safeSet(key, val) {
-      try { window.localStorage.setItem(key, val); } catch (e) { MEMORY_STORAGE[key] = val; }
+      try {
+        window.localStorage.setItem(key, val);
+        storagePersistent = true;
+      } catch (e) {
+        storagePersistent = false;
+        MEMORY_STORAGE[key] = val;
+      }
     }
 
     const STORAGE_KEY = "gunluk_takip_state_v2";
@@ -1358,6 +1386,26 @@
         document.getElementById("pinUnlockError").textContent = "Hatalı PIN.";
       }
     }
+    function importBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== "object") throw new Error("Geçersiz dosya");
+          state = { ...defaultState(), ...parsed };
+          saveState();
+          renderAll();
+          showToast("Yedek başarıyla yüklendi.");
+        } catch (err) {
+          showToast("Yedek dosyası okunamadı.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
     function exportBackup() {
       try {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -1422,6 +1470,12 @@
 
       document.getElementById("activeDateLabel").textContent = formatDateTr(state.activeDate);
       document.getElementById("pinSettingInput").value = state.pin || "";
+      const stEl = document.getElementById("storageStatusText");
+      if (stEl) {
+        stEl.innerHTML = storagePersistent
+          ? '<span style="color:var(--ok);font-weight:700;">● Kalıcı kayıt aktif:</span> Değişiklikler bu tarayıcıya kaydediliyor.'
+          : '<span style="color:var(--danger);font-weight:700;">● Geçici mod:</span> Tarayıcı veya önizleme ekranı kalıcı kaydı engelliyor. Dosyayı Chrome/Safari içinde veya Netlify adresinizde açın.';
+      }
       renderProfiles();
       renderProfileManageList();
       renderTasks();
