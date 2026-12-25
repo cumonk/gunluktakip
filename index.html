@@ -3,46 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1f5f74" />
+  <meta name="theme-color" content="#2b6b84" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Günlük Takip</title>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f3f6fa;
+      --bg-accent: #eaf1f8;
       --card: #ffffff;
-      --text: #1c242b;
-      --muted: #5d6b78;
-      --line: #e2e8ee;
-      --primary: #1f5f74;
-      --primary-soft: #e6f1f5;
-      --ok: #1f7a52;
-      --ok-soft: #e7f6ef;
-      --warn: #9a5b13;
-      --warn-soft: #fef3e4;
-      --once: #5b4b9e;
-      --once-soft: #efecf9;
+      --text: #1c2833;
+      --muted: #607080;
+      --line: #e2e9f0;
+      --primary: #2b6b84;
+      --primary-dark: #1f5368;
+      --primary-soft: #e6f2f6;
+      --ok: #218358;
+      --ok-soft: #e8f7ef;
+      --warn: #a86416;
+      --warn-soft: #fef3e2;
+      --once: #6351a8;
+      --once-soft: #f0ecfb;
       --danger: #b42318;
       --danger-soft: #fef3f2;
-      --radius: 14px;
-      --shadow: 0 2px 10px rgba(16, 24, 40, 0.05);
+      --cat-supp: #d96b43;
+      --cat-supp-soft: #fdf0eb;
+      --cat-food: #2d8a5e;
+      --cat-food-soft: #eaf6f0;
+      --cat-bath: #2d7ea8;
+      --cat-bath-soft: #e9f4fa;
+      --cat-other: #6b7280;
+      --cat-other-soft: #f3f4f6;
+      --cat-gen: #5f53a8;
+      --cat-gen-soft: #f0eefb;
+      --radius: 16px;
+      --shadow: 0 4px 14px rgba(28, 40, 51, 0.06);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      background: linear-gradient(180deg, var(--bg-accent) 0%, var(--bg) 240px, var(--bg) 100%);
       color: var(--text);
-      padding-bottom: 84px;
+      padding-bottom: 88px;
+      min-height: 100vh;
     }
     .app-header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(246, 247, 249, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--line);
-      padding: 10px 14px;
+      background: linear-gradient(135deg, #2b6b84 0%, #3a829c 100%);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(31, 83, 104, 0.18);
+      padding: 12px 14px 12px;
     }
     .header-top {
       display: flex;
@@ -50,24 +63,26 @@
       justify-content: space-between;
       gap: 8px;
       max-width: 760px;
-      margin: 0 auto 8px;
+      margin: 0 auto 10px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
     }
     .brand-badge {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: var(--primary);
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       color: #fff;
       display: grid;
       place-items: center;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
     }
     .header-actions { display: flex; gap: 6px; align-items: center; }
     .btn {
@@ -76,10 +91,12 @@
       color: var(--text);
       border-radius: 10px;
       padding: 7px 11px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
     }
+    .btn:active { transform: scale(0.97); }
     .btn-primary {
       background: var(--primary);
       color: #fff;
@@ -95,6 +112,16 @@
       color: var(--danger);
       border-color: #fecdca;
     }
+    .header-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .header-btn-solid {
+      background: #ffffff;
+      color: var(--primary-dark);
+      border: 1px solid #ffffff;
+    }
     .date-bar {
       display: flex;
       align-items: center;
@@ -107,23 +134,61 @@
       flex: 1;
       text-align: center;
       font-weight: 700;
-      font-size: 0.92rem;
-      padding: 6px 8px;
-      background: var(--card);
-      border: 1px solid var(--line);
+      font-size: 0.9rem;
+      padding: 7px 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 10px;
+      color: #fff;
     }
     .container {
       max-width: 760px;
-      margin: 12px auto 0;
+      margin: 14px auto 0;
       padding: 0 14px;
     }
     .profiles-row {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 7px;
       overflow-x: auto;
       padding-bottom: 4px;
       margin-bottom: 12px;
+    }
+    .profile-chip-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(28, 40, 51, 0.04);
+    }
+    .profile-chip-wrap.active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .profile-chip-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .profile-chip-wrap.active .profile-chip-btn {
+      color: #fff;
+    }
+    .profile-edit-btn {
+      border: 0;
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      background: transparent;
+      color: #fff;
+      padding: 6px 9px 6px 7px;
+      font-size: 0.78rem;
+      cursor: pointer;
     }
     .chip {
       border: 1px solid var(--line);
@@ -142,10 +207,10 @@
       border-color: var(--primary);
     }
     .summary-card {
-      background: var(--card);
-      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #ffffff 0%, #f4f9fb 100%);
+      border: 1px solid #d9e8ef;
       border-radius: var(--radius);
-      padding: 12px 14px;
+      padding: 13px 15px;
       box-shadow: var(--shadow);
       margin-bottom: 12px;
       display: flex;
@@ -155,38 +220,42 @@
     }
     .progress-wrap { flex: 1; }
     .progress-track {
-      height: 8px;
-      background: var(--line);
+      height: 9px;
+      background: #e1ecf1;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 6px;
+      margin-top: 7px;
     }
     .progress-fill {
       height: 100%;
-      background: var(--ok);
+      background: linear-gradient(90deg, #218358 0%, #34a873 100%);
       border-radius: 999px;
-      transition: width 0.2s ease;
+      transition: width 0.25s ease;
     }
     .sub-tabs {
       display: flex;
       gap: 6px;
       margin-bottom: 12px;
+      background: #e7eef4;
+      padding: 4px;
+      border-radius: 12px;
     }
     .sub-tab {
       flex: 1;
       text-align: center;
-      padding: 8px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--card);
+      padding: 7px;
+      border-radius: 9px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
       font-weight: 600;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       cursor: pointer;
     }
     .sub-tab.active {
-      background: var(--primary-soft);
-      color: var(--primary);
-      border-color: var(--primary);
+      background: var(--card);
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(16, 24, 40, 0.06);
     }
     .section {
       background: var(--card);
@@ -197,27 +266,39 @@
       margin-bottom: 12px;
     }
     .section-title {
-      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
       font-weight: 700;
-      color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       margin: 0 0 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
     }
+    .cat-Takviyeler { background: var(--cat-supp-soft); color: var(--cat-supp); }
+    .cat-Gıdalar { background: var(--cat-food-soft); color: var(--cat-food); }
+    .cat-Banyo { background: var(--cat-bath-soft); color: var(--cat-bath); }
+    .cat-Diğer { background: var(--cat-other-soft); color: var(--cat-other); }
+    .cat-Genel { background: var(--cat-gen-soft); color: var(--cat-gen); }
+
     .task-item {
       display: flex;
       align-items: flex-start;
       gap: 10px;
       padding: 10px 0;
-      border-top: 1px solid var(--line);
+      border-top: 1px solid #eef2f6;
     }
-    .task-item:first-of-type { border-top: 0; padding-top: 2px; }
+    .task-item:first-of-type { border-top: 0; padding-top: 4px; }
     .task-check {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
+      width: 23px;
+      height: 23px;
+      border-radius: 7px;
       border: 2px solid var(--primary);
-      background: transparent;
+      background: #fff;
       display: grid;
       place-items: center;
       cursor: pointer;
@@ -225,40 +306,41 @@
       margin-top: 1px;
       color: #fff;
       font-weight: 700;
+      transition: all 0.15s ease;
     }
     .task-check.done {
       background: var(--ok);
       border-color: var(--ok);
     }
     .task-body { flex: 1; min-width: 0; }
-    .task-title { font-weight: 600; font-size: 0.94rem; }
-    .task-title.done { text-decoration: line-through; color: var(--muted); }
+    .task-title { font-weight: 600; font-size: 0.94rem; color: var(--text); }
+    .task-title.done { text-decoration: line-through; color: #8a99a8; }
     .task-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       margin-top: 5px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
     }
     .badge {
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
-      background: var(--bg);
+      background: #f0f4f8;
       color: var(--muted);
       font-weight: 600;
     }
     .badge.once { background: var(--once-soft); color: var(--once); }
     .badge.interval { background: var(--warn-soft); color: var(--warn); }
     .badge.time { background: var(--primary-soft); color: var(--primary); }
-    .task-actions { display: flex; gap: 4px; }
+    .task-actions { display: flex; gap: 3px; }
     .icon-btn {
       border: 0;
-      background: transparent;
+      background: #f3f6fa;
       color: var(--muted);
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 5px 7px;
       border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
     .calendar-head {
       display: flex;
@@ -275,13 +357,13 @@
       text-align: center;
       font-size: 0.74rem;
       font-weight: 700;
-      color: var(--muted);
+      color: var(--primary);
       padding: 4px 0;
     }
     .cal-day {
       min-height: 74px;
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 5px;
       background: var(--card);
       cursor: pointer;
@@ -290,43 +372,56 @@
       flex-direction: column;
       gap: 3px;
     }
-    .cal-day.muted { opacity: 0.42; background: var(--bg); }
+    .cal-day.muted { opacity: 0.4; background: #f6f8fb; }
     .cal-day.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
     .cal-day.selected { background: var(--primary-soft); border-color: var(--primary); }
     .cal-num { font-size: 0.78rem; font-weight: 700; }
     .cal-mini {
-      font-size: 0.65rem;
-      line-height: 1.2;
+      font-size: 0.64rem;
+      line-height: 1.25;
       padding: 1px 4px;
       border-radius: 4px;
-      background: var(--bg);
+      background: #eef4f7;
       color: var(--text);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .cal-mini.once { background: var(--once-soft); color: var(--once); }
-    .meal-grid { display: grid; gap: 8px; }
+    .meal-grid { display: grid; gap: 9px; }
     .meal-row label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .input, .select {
       width: 100%;
-      border: 1px solid var(--line);
+      border: 1px solid #d5dfe8;
       border-radius: 10px;
       padding: 9px 11px;
       font-size: 0.9rem;
       background: var(--card);
       color: var(--text);
     }
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(43, 107, 132, 0.14);
+    }
     .days-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .profile-manage-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
     .bottom-nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      background: var(--card);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
       border-top: 1px solid var(--line);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
       z-index: 25;
+      box-shadow: 0 -2px 12px rgba(16, 24, 40, 0.04);
     }
     .nav-btn {
       border: 0;
@@ -335,14 +430,14 @@
       font-size: 0.76rem;
       font-weight: 600;
       padding: 6px 4px;
-      border-radius: 10px;
+      border-radius: 11px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 2px;
     }
-    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+    .nav-btn.active { color: var(--primary-dark); background: var(--primary-soft); }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -360,18 +455,19 @@
       max-height: 88vh;
       overflow-y: auto;
       background: var(--card);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.2);
     }
-    .modal h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    .modal h3 { margin: 0 0 12px; font-size: 1.06rem; color: var(--primary-dark); }
     .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .lock-screen {
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background: linear-gradient(160deg, #e7f1f6 0%, #f4f7fb 100%);
       z-index: 100;
       display: none;
       align-items: center;
@@ -384,16 +480,17 @@
       max-width: 340px;
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 22px;
+      border-radius: 20px;
+      padding: 24px;
       text-align: center;
+      box-shadow: var(--shadow);
     }
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 78px;
+      bottom: 80px;
       transform: translateX(-50%);
-      background: #1c242b;
+      background: #1c2833;
       color: #fff;
       padding: 8px 14px;
       border-radius: 999px;
@@ -424,15 +521,15 @@
         <span>Günlük Takip</span>
       </div>
       <div class="header-actions">
-        <button class="btn btn-soft" onclick="requestNotifPermission()">Bildirim</button>
-        <button class="btn btn-primary" onclick="openTaskModal()">+ Görev</button>
+        <button class="btn header-btn" onclick="requestNotifPermission()">Bildirim</button>
+        <button class="btn header-btn-solid" onclick="openTaskModal()">+ Görev</button>
       </div>
     </div>
     <div class="date-bar">
-      <button class="btn" onclick="stepDate(-1)" aria-label="Önceki gün">‹</button>
+      <button class="btn header-btn" onclick="stepDate(-1)" aria-label="Önceki gün">‹</button>
       <div id="activeDateLabel" class="date-label"></div>
-      <button class="btn" onclick="stepDate(1)" aria-label="Sonraki gün">›</button>
-      <button class="btn btn-soft" onclick="goToday()">Bugün</button>
+      <button class="btn header-btn" onclick="stepDate(1)" aria-label="Sonraki gün">›</button>
+      <button class="btn header-btn-solid" onclick="goToday()">Bugün</button>
     </div>
   </header>
 
@@ -444,7 +541,7 @@
         <div class="progress-wrap">
           <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:700;">
             <span id="summaryText">0 / 0 Tamamlandı</span>
-            <span id="summaryPct">0%</span>
+            <span id="summaryPct" style="color:var(--ok);">0%</span>
           </div>
           <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
         </div>
@@ -463,7 +560,7 @@
       <div class="section">
         <div class="calendar-head">
           <button class="btn" onclick="stepMonth(-1)">‹</button>
-          <strong id="calMonthLabel"></strong>
+          <strong id="calMonthLabel" style="color:var(--primary-dark);"></strong>
           <button class="btn" onclick="stepMonth(1)">›</button>
         </div>
         <div id="calGrid" class="cal-grid"></div>
@@ -473,7 +570,7 @@
 
     <div id="view-meals" style="display:none;">
       <div class="section">
-        <h3 class="section-title">Seçili Gün Yemekleri</h3>
+        <h3 class="section-title cat-Gıdalar">Seçili Gün Yemekleri</h3>
         <div class="meal-grid">
           <div class="meal-row"><label>Sabah</label><input id="mealBreakfast" class="input" oninput="saveMealField('breakfast', this.value)" /></div>
           <div class="meal-row"><label>Öğle</label><input id="mealLunch" class="input" oninput="saveMealField('lunch', this.value)" /></div>
@@ -488,6 +585,11 @@
     </div>
 
     <div id="view-settings" style="display:none;">
+      <div class="section">
+        <h3 class="section-title">Profiller (İsim Düzenleme)</h3>
+        <div id="profileManageList"></div>
+        <button class="btn btn-soft" onclick="addNewProfile()">+ Yeni Profil Ekle</button>
+      </div>
       <div class="section">
         <h3 class="section-title">PIN Kilidi</h3>
         <div class="field">
@@ -539,6 +641,11 @@
           <option value="interval">Aralıklı tekrar (X günde 1)</option>
           <option value="once">Sadece tek gün</option>
         </select>
+      </div>
+      <div id="startDateField" class="field">
+        <label>Başlangıç Tarihi</label>
+        <input id="taskStartDate" class="input" type="date" />
+        <div class="hint">Görev bu tarihten itibaren görünmeye / tekrarlanmaya başlar.</div>
       </div>
       <div id="weeklyPicker" class="field" style="display:none;">
         <label>Günler</label>
@@ -660,6 +767,10 @@
       if (task.profileId !== state.activeProfileId) return false;
       const type = getRepeatType(task);
       if (type === "once") return task.onceDate === iso;
+
+      const anchorIso = task.anchorDate || TODAY_ISO;
+      if (iso < anchorIso) return false;
+
       if (type === "daily") return true;
       if (type === "weekly") {
         const dow = parseIsoDate(iso).getDay();
@@ -667,7 +778,7 @@
       }
       if (type === "interval") {
         const step = Math.max(2, Number(task.intervalDays || 2));
-        const anchor = parseIsoDate(task.anchorDate || TODAY_ISO);
+        const anchor = parseIsoDate(anchorIso);
         const target = parseIsoDate(iso);
         const diffDays = Math.round((target - anchor) / 86400000);
         return diffDays >= 0 && diffDays % step === 0;
@@ -678,7 +789,7 @@
     function formatRepeatBadge(task) {
       const type = getRepeatType(task);
       if (type === "once") return { text: `Tek gün • ${formatShortTr(task.onceDate || TODAY_ISO)}`, cls: "once" };
-      if (type === "interval") return { text: `${task.intervalDays || 2} günde 1`, cls: "interval" };
+      if (type === "interval") return { text: `${task.intervalDays || 2} günde 1 (${formatShortTr(task.anchorDate || TODAY_ISO)}'dan)`, cls: "interval" };
       if (type === "weekly") {
         const names = (task.days || []).map(d => DOW_TR[d]).join(", ");
         return { text: names || "Haftalık", cls: "" };
@@ -727,29 +838,110 @@
       renderTasks();
     }
 
+    function addNewProfile() {
+      const name = prompt("Yeni profil adı:");
+      if (!name || !name.trim()) return;
+      const id = "p-" + Date.now();
+      state.profiles.push({ id, name: name.trim() });
+      state.activeProfileId = id;
+      saveState();
+      renderAll();
+      showToast("Profil eklendi.");
+    }
+
+    function renameProfile(id) {
+      const p = state.profiles.find(x => x.id === id);
+      if (!p) return;
+      const next = prompt("Profil adını düzenle:", p.name);
+      if (!next || !next.trim()) return;
+      p.name = next.trim();
+      saveState();
+      renderAll();
+      showToast("Profil adı güncellendi.");
+    }
+
+    function deleteProfile(id) {
+      if (state.profiles.length <= 1) {
+        showToast("En az bir profil kalmalıdır.");
+        return;
+      }
+      if (!confirm("Bu profil ve ona bağlı görevler silinsin mi?")) return;
+      state.profiles = state.profiles.filter(x => x.id !== id);
+      state.tasks = state.tasks.filter(t => t.profileId !== id);
+      if (state.activeProfileId === id) {
+        state.activeProfileId = state.profiles[0].id;
+      }
+      saveState();
+      renderAll();
+      showToast("Profil silindi.");
+    }
+
     function renderProfiles() {
       const row = document.getElementById("profilesRow");
       row.innerHTML = "";
       state.profiles.forEach(p => {
+        const isActive = p.id === state.activeProfileId;
+        const wrap = document.createElement("div");
+        wrap.className = "profile-chip-wrap" + (isActive ? " active" : "");
+
         const btn = document.createElement("button");
-        btn.className = "chip" + (p.id === state.activeProfileId ? " active" : "");
+        btn.className = "profile-chip-btn";
         btn.textContent = p.name;
         btn.onclick = () => { state.activeProfileId = p.id; saveState(); renderAll(); };
-        row.appendChild(btn);
+        wrap.appendChild(btn);
+
+        if (isActive) {
+          const editBtn = document.createElement("button");
+          editBtn.className = "profile-edit-btn";
+          editBtn.title = "İsmi düzenle";
+          editBtn.textContent = "✎";
+          editBtn.onclick = (e) => { e.stopPropagation(); renameProfile(p.id); };
+          wrap.appendChild(editBtn);
+        }
+        row.appendChild(wrap);
       });
+
       const addBtn = document.createElement("button");
       addBtn.className = "chip";
       addBtn.textContent = "+ Kişi";
-      addBtn.onclick = () => {
-        const name = prompt("Yeni profil adı:");
-        if (!name || !name.trim()) return;
-        const id = "p-" + Date.now();
-        state.profiles.push({ id, name: name.trim() });
-        state.activeProfileId = id;
-        saveState();
-        renderAll();
-      };
+      addBtn.onclick = addNewProfile;
       row.appendChild(addBtn);
+    }
+
+    function renderProfileManageList() {
+      const box = document.getElementById("profileManageList");
+      if (!box) return;
+      box.innerHTML = "";
+      state.profiles.forEach(p => {
+        const row = document.createElement("div");
+        row.className = "profile-manage-row";
+        const inp = document.createElement("input");
+        inp.className = "input";
+        inp.value = p.name;
+        inp.onchange = () => {
+          const val = inp.value.trim();
+          if (!val) { inp.value = p.name; return; }
+          p.name = val;
+          saveState();
+          renderProfiles();
+          showToast("Profil adı kaydedildi.");
+        };
+        const del = document.createElement("button");
+        del.className = "btn btn-danger";
+        del.textContent = "Sil";
+        del.onclick = () => deleteProfile(p.id);
+        row.appendChild(inp);
+        row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+
+    function getCatClass(cat) {
+      if (cat === "Takviyeler") return "cat-Takviyeler";
+      if (cat === "Gıdalar") return "cat-Gıdalar";
+      if (cat === "Banyo") return "cat-Banyo";
+      if (cat === "Genel Görevler") return "cat-Genel";
+      return "cat-Diğer";
     }
 
     function renderTasks() {
@@ -782,7 +974,7 @@
         if (!items.length) return;
         const sec = document.createElement("div");
         sec.className = "section";
-        sec.innerHTML = `<h3 class="section-title">${cat}</h3>`;
+        sec.innerHTML = `<h3 class="section-title ${getCatClass(cat)}">${cat}</h3>`;
         items.forEach(t => {
           const isDone = !!state.completions[completionKey(t.id, state.activeDate)];
           const badge = formatRepeatBadge(t);
@@ -900,6 +1092,7 @@
         document.getElementById("taskCategory").value = t.category || "Diğer";
         document.getElementById("taskTime").value = t.time || "";
         document.getElementById("taskRepeatType").value = getRepeatType(t);
+        document.getElementById("taskStartDate").value = t.anchorDate || state.activeDate;
         selectedDays = Array.isArray(t.days) ? [...t.days] : [1,2,3,4,5];
         document.getElementById("taskIntervalDays").value = t.intervalDays || 2;
         document.getElementById("taskOnceDate").value = t.onceDate || state.activeDate;
@@ -909,6 +1102,7 @@
         document.getElementById("taskCategory").value = "Takviyeler";
         document.getElementById("taskTime").value = "";
         document.getElementById("taskRepeatType").value = "daily";
+        document.getElementById("taskStartDate").value = state.activeDate;
         selectedDays = [1,2,3,4,5];
         document.getElementById("taskIntervalDays").value = 2;
         document.getElementById("taskOnceDate").value = state.activeDate;
@@ -923,6 +1117,7 @@
     }
     function onRepeatTypeChange() {
       const type = document.getElementById("taskRepeatType").value;
+      document.getElementById("startDateField").style.display = type === "once" ? "none" : "";
       document.getElementById("weeklyPicker").style.display = type === "weekly" ? "" : "none";
       document.getElementById("intervalPicker").style.display = type === "interval" ? "" : "none";
       document.getElementById("onceDatePicker").style.display = type === "once" ? "" : "none";
@@ -948,6 +1143,7 @@
       if (!title) { showToast("Görev başlığı girin."); return; }
       const repeatType = document.getElementById("taskRepeatType").value;
       const onceDate = document.getElementById("taskOnceDate").value || state.activeDate;
+      const anchorDate = document.getElementById("taskStartDate").value || state.activeDate;
       const payload = {
         id: editingTaskId || ("t-" + Date.now()),
         profileId: state.activeProfileId,
@@ -957,7 +1153,7 @@
         repeatType,
         days: [...selectedDays],
         intervalDays: Math.max(2, Number(document.getElementById("taskIntervalDays").value || 2)),
-        anchorDate: state.activeDate,
+        anchorDate,
         onceDate,
         silent: document.getElementById("taskSilent").checked
       };
@@ -1058,6 +1254,7 @@
       document.getElementById("activeDateLabel").textContent = formatDateTr(state.activeDate);
       document.getElementById("pinSettingInput").value = state.pin || "";
       renderProfiles();
+      renderProfileManageList();
       renderTasks();
       renderCalendar();
       renderMeals();
