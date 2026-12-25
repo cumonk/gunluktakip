@@ -794,7 +794,7 @@
       return `${d.getDate()} ${MONTHS_TR[d.getMonth()].slice(0, 3)}`;
     }
 
-    const TODAY_ISO = toIsoDate(new Date());
+    let TODAY_ISO = toIsoDate(new Date());
 
     function defaultState() {
       return {
@@ -824,8 +824,16 @@
     }
 
     let state = loadState();
+    resetView();
+    state.unlocked = !state.pin;
     let editingTaskId = null;
     let selectedDays = [1, 2, 3, 4, 5];
+
+    function resetView() {
+      state.activeDate = TODAY_ISO;
+      state.calMonth = TODAY_ISO.slice(0, 7);
+      state.filter = "today";
+    }
 
     function loadState() {
       try {
@@ -839,11 +847,14 @@
         }));
         return merged;
       } catch (e) {
+        const bad = safeGet(STORAGE_KEY);
+        if (bad) safeSet(STORAGE_KEY + "_bozuk", bad);
         return defaultState();
       }
     }
     function saveState() {
       safeSet(STORAGE_KEY, JSON.stringify(state));
+      if (!storagePersistent) showToast("Kaydedilemedi! Ayarlar bölümüne bakın.");
     }
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1331,6 +1342,7 @@
       const repeatType = document.getElementById("taskRepeatType").value;
       const onceDate = document.getElementById("taskOnceDate").value || state.activeDate;
       const anchorDate = document.getElementById("taskStartDate").value || state.activeDate;
+      if (repeatType === "weekly" && !selectedDays.length) { showToast("En az bir gün seçin."); return; }
       const payload = {
         id: editingTaskId || ("t-" + Date.now()),
         profileId,
@@ -1344,7 +1356,17 @@
         onceDate,
         silent: document.getElementById("taskSilent").checked
       };
+      if (state.activeProfileId !== "all") state.activeProfileId = profileId;
       if (editingTaskId) {
+        const old = state.tasks.find(t => t.id === editingTaskId);
+        if (old && old.profileId !== profileId) {
+          Object.keys(state.completions).forEach(k => {
+            if (k.startsWith(old.profileId + ":") && k.endsWith(":" + old.id)) {
+              state.completions[profileId + k.slice(old.profileId.length)] = state.completions[k];
+              delete state.completions[k];
+            }
+          });
+        }
         state.tasks = state.tasks.map(t => t.id === editingTaskId ? payload : t);
       } else {
         state.tasks.push(payload);
@@ -1355,6 +1377,7 @@
       showToast("Görev kaydedildi.");
     }
     function deleteTask(id) {
+      if (!confirm("Bu görev silinsin mi?")) return;
       state.tasks = state.tasks.filter(t => t.id !== id);
       saveState();
       renderAll();
@@ -1393,8 +1416,8 @@
       reader.onload = function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed || typeof parsed !== "object") throw new Error("Geçersiz dosya");
-          state = { ...defaultState(), ...parsed };
+          if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.profiles) || !parsed.profiles.length) throw new Error("Geçersiz dosya");
+          state = { ...defaultState(), ...parsed, unlocked: true };
           saveState();
           renderAll();
           showToast("Yedek başarıyla yüklendi.");
@@ -1419,6 +1442,7 @@
       } catch (e) { showToast("Yedek alınamadı."); }
     }
     function resetDemoData() {
+      if (!confirm("Tüm kişiler, görevler ve işaretler silinip örneklere dönülecek. Emin misiniz?")) return;
       state = defaultState();
       saveState();
       renderAll();
@@ -1487,7 +1511,28 @@
       document.getElementById("lockScreen").classList.add("open");
     }
     renderAll();
-    setInterval(checkReminders, 30000);
+
+    document.getElementById("pinUnlockInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockWithPin(); });
+    /* Gün değiştiyse uygulamaya dönünce bugüne geç */
+    function refreshToday() {
+      const now = toIsoDate(new Date());
+      if (now === TODAY_ISO) return;
+      TODAY_ISO = now;
+      resetView();
+      saveState();
+      renderAll();
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday(); });
+    /* Başka sekmede yapılan değişiklik üzerine yazılmasın */
+    window.addEventListener("storage", e => {
+      if (e.key !== STORAGE_KEY) return;
+      const unlocked = state.unlocked;
+      const view = { activeDate: state.activeDate, calMonth: state.calMonth, filter: state.filter, tab: state.tab };
+      state = Object.assign(loadState(), view, { unlocked });
+      renderAll();
+    });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    setInterval(() => { refreshToday(); checkReminders(); }, 30000);
   </script>
 </body>
 </html>
