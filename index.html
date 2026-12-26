@@ -575,6 +575,7 @@
   </header>
 
   <main class="container">
+    <div id="syncWarning" role="alert" style="display:none;background:var(--danger-soft);color:var(--danger);border:1px solid #fecdca;border-radius:12px;padding:10px 12px;font-size:0.84rem;font-weight:600;margin-bottom:12px;"></div>
     <div id="profilesRow" class="profiles-row"></div>
 
     <div id="view-tasks">
@@ -1550,6 +1551,12 @@
       return !o.profiles.length && !o.tasks.length && !Object.keys(o.completions).length && !Object.keys(o.meals).length;
     }
     function syncStatus(text) { document.getElementById("syncStatusText").textContent = text; }
+    /* Kayıt hatası yalnızca Ayarlar'da kalmasın, ana ekranda da görünsün */
+    function syncWarning(text) {
+      const el = document.getElementById("syncWarning");
+      el.textContent = text;
+      el.style.display = text ? "" : "none";
+    }
     function scheduleSync() {
       if (sync.base && same(shared(state), sync.base)) return;
       syncStatus("Buluta kaydedilmeyi bekliyor…");
@@ -1563,13 +1570,18 @@
         body: body ? JSON.stringify(body) : undefined
       });
       if (res.status === 409) return { conflict: true };
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (res.status === 404) throw new Error("sunucu işlevi bulunamadı, HTTP 404");
+      if (!res.ok) {
+        const detay = await res.json().then(j => j.error).catch(() => "");
+        throw new Error(("HTTP " + res.status + " " + (detay || "")).trim());
+      }
       return res.json();
     }
     async function runSync() {
       if (syncBusy) return;
       syncBusy = true;
       try {
+        let tamam = false;
         for (let i = 0; i < 4; i++) {
           const remote = await api();
           const local = shared(state);
@@ -1587,6 +1599,8 @@
           } else if (!sync.base && isEmpty(withoutSamples(local))) {
             /* Hiç kullanılmamış tarayıcı buluta örnek veri yazmasın */
             syncStatus("● Bulutta henüz kayıt yok. İlk değişiklikte kaydedilecek.");
+            syncWarning("");
+            tamam = true;
             break;
           }
           if (!same(next, local)) {
@@ -1602,10 +1616,15 @@
           sync.base = shared(next);
           safeSet(SYNC_KEY, JSON.stringify(sync));
           syncStatus("● Buluta kaydedildi (" + new Date().toLocaleTimeString("tr-TR") + ")");
+          syncWarning("");
+          tamam = true;
           break;
         }
+        if (!tamam) throw new Error("sürekli çakışma");
       } catch (e) {
-        syncStatus("● Buluta kaydedilemedi (" + e.message + "). Kayıt bu cihazda duruyor, tekrar denenecek.");
+        const mesaj = "Buluta kaydedilemedi (" + e.message + "). Kayıt bu cihazda duruyor, tekrar denenecek.";
+        syncStatus("● " + mesaj);
+        syncWarning(mesaj);
       }
       syncBusy = false;
       if (sync.base && !same(shared(state), sync.base)) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, 8000); }
