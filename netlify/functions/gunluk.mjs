@@ -1,4 +1,5 @@
 import { getStore } from '@netlify/blobs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 const yanit = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -9,7 +10,18 @@ const yanit = (body, status = 200) =>
 /* "W/" ön ekli (zayıf) etiket koşullu yazmada hiç eşleşmez; ön ek atılır. */
 const guclu = (etag) => (etag ? etag.replace(/^W\//, '') : null);
 
-/* Siteyi açan herkes aynı kaydı görür ve değiştirir. */
+/* Şifreyi bilen herkes aynı kaydı görür ve değiştirir. */
+const ozet = (s) => createHash('sha256').update(s).digest();
+
+/* Şifre Netlify'daki SIFRE ortam değişkeninden okunur; tanımlı değilse kayıtlar kapalı kalır. */
+const yetki = (req) => {
+  const sifre = process.env.SIFRE || '';
+  if (sifre.length < 8) return yanit({ error: 'SIFRE ayarı yok ya da 8 karakterden kısa' }, 503);
+  let gelen = '';
+  try { gelen = decodeURIComponent(req.headers.get('x-sifre') || ''); } catch {}
+  return timingSafeEqual(ozet(gelen), ozet(sifre)) ? null : yanit({ error: 'Şifre hatalı' }, 401);
+};
+
 const isle = async (req) => {
   const key = 'ortak';
   const store = getStore({ name: 'gunluk-takip', consistency: 'strong' });
@@ -34,7 +46,7 @@ const isle = async (req) => {
 
 export default async (req) => {
   try {
-    return await isle(req);
+    return yetki(req) || await isle(req);
   } catch (e) {
     console.error(e);
     return yanit({ error: 'Depolama hatası: ' + e.message }, 500);
