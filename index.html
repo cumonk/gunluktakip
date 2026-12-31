@@ -45,7 +45,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: linear-gradient(180deg, var(--bg-accent) 0%, var(--bg) 240px, var(--bg) 100%);
       color: var(--text);
-      padding-bottom: calc(88px + var(--badge, 0px));
+      padding-bottom: 88px;
       min-height: 100vh;
     }
     .app-header {
@@ -181,11 +181,14 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .profile-chip-wrap.active .profile-chip-btn {
+      color: #fff;
+    }
     .profile-edit-btn {
       border: 0;
-      border-left: 1px solid rgba(0, 0, 0, 0.1);
+      border-left: 1px solid rgba(255, 255, 255, 0.28);
       background: transparent;
-      color: inherit;
+      color: #fff;
       padding: 6px 9px 6px 7px;
       font-size: 0.78rem;
       cursor: pointer;
@@ -441,7 +444,7 @@
     }
     .bottom-nav {
       position: fixed;
-      left: 0; right: 0; bottom: var(--badge, 0px);
+      left: 0; right: 0; bottom: 0;
       width: 100%;
       background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(10px);
@@ -483,15 +486,14 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px 16px calc(16px + var(--badge, 0px));
-      z-index: 70; /* alt menünün (60) üstünde olmalı */
+      padding: 16px;
+      z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
       max-width: 460px;
       max-height: 88vh;
-      max-height: calc(100dvh - 32px - var(--badge, 0px));
       overflow-y: auto;
       background: var(--card);
       border-radius: 18px;
@@ -502,7 +504,7 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
     .hint { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; position: sticky; bottom: -18px; background: var(--card); padding: 10px 0 18px; margin-bottom: -18px; border-top: 1px solid var(--line); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .lock-screen {
       position: fixed;
       inset: 0;
@@ -524,26 +526,10 @@
       text-align: center;
       box-shadow: var(--shadow);
     }
-    .avatar {
-      display: inline-grid;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-size: 0.95rem;
-      line-height: 1;
-      font-weight: 700;
-      vertical-align: middle;
-    }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .avatar.big { width: 64px; height: 64px; font-size: 2.1rem; }
-    .emoji-btn { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 1.15rem; cursor: pointer; padding: 0; }
     .toast {
       position: fixed;
       left: 50%;
-      bottom: calc(80px + var(--badge, 0px));
+      bottom: 80px;
       transform: translateX(-50%);
       background: #1c2833;
       color: #fff;
@@ -569,17 +555,6 @@
     </div>
   </div>
 
-  <div id="passScreen" class="lock-screen">
-    <form class="lock-box" onsubmit="submitPassword(event)">
-      <h3>Şifre</h3>
-      <p style="color:var(--muted);font-size:0.86rem;margin:0 0 12px;">Kayıtları görmek için şifreyi girin. Bu cihaz şifreyi hatırlar.</p>
-      <input id="passInput" class="input" type="password" autocomplete="current-password" />
-      <div id="passError" style="color:var(--danger);font-size:0.8rem;min-height:18px;margin-top:6px;"></div>
-      <button class="btn btn-primary" style="width:100%;margin-top:6px;">Giriş</button>
-      <button type="button" class="btn" style="width:100%;margin-top:8px;" onclick="skipPassword()">Şimdilik bu cihazda kullan</button>
-    </form>
-  </div>
-
   <header class="app-header">
     <div class="header-top">
       <div class="brand">
@@ -600,7 +575,6 @@
   </header>
 
   <main class="container">
-    <div id="syncWarning" role="alert" style="display:none;background:var(--danger-soft);color:var(--danger);border:1px solid #fecdca;border-radius:12px;padding:10px 12px;font-size:0.84rem;font-weight:600;margin-bottom:12px;"></div>
     <div id="profilesRow" class="profiles-row"></div>
 
     <div id="view-tasks">
@@ -671,7 +645,6 @@
       <div class="section">
         <h3 class="section-title">Kayıt Durumu</h3>
         <div id="storageStatusText" style="font-size:0.86rem;color:var(--muted);"></div>
-        <div id="syncStatusText" class="hint" style="margin-top:8px;"></div>
       </div>
       <div class="section">
         <h3 class="section-title">Yedekleme</h3>
@@ -749,33 +722,6 @@
     </div>
   </div>
 
-  <div id="profileModal" class="modal-backdrop">
-    <div class="modal">
-      <h3>Kişiyi Düzenle</h3>
-      <div style="display:flex;justify-content:center;margin-bottom:10px;"><span id="profilePreview"></span></div>
-      <div class="field"><label>İsim</label><input id="profileName" class="input" maxlength="30" oninput="renderProfileEditor()" /></div>
-      <div class="field">
-        <label>Renk</label>
-        <div id="profileColors" class="color-swatches"></div>
-        <div class="hint">Özel renk için: <input id="profileCustomColor" type="color" oninput="pickColor(this.value)" style="vertical-align:middle;" /> (açık tonu kullanılır)</div>
-      </div>
-      <div class="field">
-        <label>Avatar</label>
-        <div id="profileEmojis" class="days-picker"></div>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-          <label class="btn btn-soft" style="margin:0;">Fotoğraf Seç
-            <input type="file" accept="image/*" style="display:none;" onchange="pickPhoto(event)" />
-          </label>
-          <button type="button" class="btn" onclick="pickAvatar('')">Avatarı Kaldır</button>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn" onclick="closeProfileModal()">İptal</button>
-        <button class="btn btn-primary" onclick="saveProfile()">Kaydet</button>
-      </div>
-    </div>
-  </div>
-
   <div id="toast" class="toast"></div>
 
   <script>
@@ -817,31 +763,10 @@
       { id: "peach",  bg: "#fdf0e8", border: "#f5d4c1", dot: "#d97a43", text: "#7f411c" },
       { id: "lilac",  bg: "#f1ecfb", border: "#dcd1f5", dot: "#7b61c4", text: "#493482" },
       { id: "rose",   bg: "#fcecf2", border: "#f4cedc", dot: "#c95b84", text: "#782b48" },
-      { id: "butter", bg: "#fbf6e4", border: "#efe2b4", dot: "#c49a28", text: "#6f5510" },
-      { id: "aqua",   bg: "#e3f7f7", border: "#bde9e9", dot: "#1f9a9a", text: "#135e5e" },
-      { id: "coral",  bg: "#fdecea", border: "#f8cbc6", dot: "#d85c4f", text: "#83312a" },
-      { id: "lime",   bg: "#f2f8e1", border: "#dcebb0", dot: "#7f9c24", text: "#4a5c11" },
-      { id: "slate",  bg: "#eef1f5", border: "#d3dae4", dot: "#64748b", text: "#3b4757" }
+      { id: "butter", bg: "#fbf6e4", border: "#efe2b4", dot: "#c49a28", text: "#6f5510" }
     ];
 
-    const EMOJIS = ["👧","👦","👶","👩","👨","👵","👴","🐱","🐶","🐰","🦊","🐼","🌸","⭐","⚽","🎨"];
-    function mixColor(hex, other, w) {
-      const part = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-      return "#" + [0, 1, 2].map(i => Math.round(part(hex, i) * (1 - w) + part(other, i) * w).toString(16).padStart(2, "0")).join("");
-    }
-    /* Avatar buluttan ya da yedekten gelebilir: yalnızca fotoğraf verisi veya kısa emoji kabul edilir */
-    function avatarHtml(p, pal, big) {
-      const a = typeof p.avatar === "string" ? p.avatar : "";
-      const inner = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a)
-        ? `<img src="${a}" alt="">`
-        : escapeHtml(a && a.length <= 8 ? a : (String(p.name || "?").trim()[0] || "?").toLocaleUpperCase("tr-TR"));
-      return `<span class="avatar${big ? " big" : ""}" style="background:${pal.border};color:${pal.text};">${inner}</span>`;
-    }
-
     function getPalette(paletteId, idx = 0) {
-      if (/^#[0-9a-f]{6}$/i.test(paletteId || "")) {
-        return { id: paletteId, bg: mixColor(paletteId, "#ffffff", 0.88), border: mixColor(paletteId, "#ffffff", 0.68), dot: mixColor(paletteId, "#000000", 0.2), text: mixColor(paletteId, "#000000", 0.6) };
-      }
       return PERSON_PALETTES.find(p => p.id === paletteId) || PERSON_PALETTES[idx % PERSON_PALETTES.length];
     }
 
@@ -869,7 +794,7 @@
       return `${d.getDate()} ${MONTHS_TR[d.getMonth()].slice(0, 3)}`;
     }
 
-    let TODAY_ISO = toIsoDate(new Date());
+    const TODAY_ISO = toIsoDate(new Date());
 
     function defaultState() {
       return {
@@ -877,7 +802,7 @@
           { id: "p-child", name: "Çocuk", palette: "sky" },
           { id: "p-self", name: "Kendim", palette: "mint" }
         ],
-        activeProfileId: "p-child",
+        activeProfileId: "all",
         activeDate: TODAY_ISO,
         calMonth: TODAY_ISO.slice(0, 7),
         filter: "today",
@@ -899,16 +824,8 @@
     }
 
     let state = loadState();
-    resetView();
-    state.unlocked = !state.pin;
     let editingTaskId = null;
     let selectedDays = [1, 2, 3, 4, 5];
-
-    function resetView() {
-      state.activeDate = TODAY_ISO;
-      state.calMonth = TODAY_ISO.slice(0, 7);
-      state.filter = "today";
-    }
 
     function loadState() {
       try {
@@ -920,17 +837,14 @@
           ...p,
           palette: p.palette || PERSON_PALETTES[idx % PERSON_PALETTES.length].id
         }));
+        merged.activeProfileId = "all";
         return merged;
       } catch (e) {
-        const bad = safeGet(STORAGE_KEY);
-        if (bad) safeSet(STORAGE_KEY + "_bozuk", bad);
         return defaultState();
       }
     }
     function saveState() {
       safeSet(STORAGE_KEY, JSON.stringify(state));
-      if (!storagePersistent) showToast("Kaydedilemedi! Ayarlar bölümüne bakın.");
-      scheduleSync();
     }
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1040,89 +954,24 @@
     function addNewProfile() {
       const name = prompt("Yeni kişi / profil adı:");
       if (!name || !name.trim()) return;
-      const used = state.profiles.map(p => p.palette);
-      const free = PERSON_PALETTES.find(p => !used.includes(p.id));
-      const palette = (free || PERSON_PALETTES[state.profiles.length % PERSON_PALETTES.length]).id;
+      const palette = PERSON_PALETTES[state.profiles.length % PERSON_PALETTES.length].id;
       const id = "p-" + Date.now();
       state.profiles.push({ id, name: name.trim(), palette });
       state.activeProfileId = id;
       saveState();
       renderAll();
-      openProfileModal(id);
+      showToast("Profil eklendi.");
     }
 
-    let profileDraft = null;
-    function openProfileModal(id) {
-      const idx = state.profiles.findIndex(x => x.id === id);
-      if (idx === -1) return;
-      const p = state.profiles[idx];
-      profileDraft = { id, palette: getPalette(p.palette, idx).id, avatar: p.avatar || "" };
-      document.getElementById("profileName").value = p.name;
-      renderProfileEditor();
-      document.getElementById("profileModal").classList.add("open");
-    }
-    function renderProfileEditor() {
-      const pal = getPalette(profileDraft.palette);
-      const name = document.getElementById("profileName").value;
-      document.getElementById("profilePreview").innerHTML = avatarHtml({ name, avatar: profileDraft.avatar }, pal, true);
-      const colors = document.getElementById("profileColors");
-      colors.innerHTML = "";
-      PERSON_PALETTES.forEach(c => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "swatch-btn" + (c.id === profileDraft.palette ? " selected" : "");
-        b.style.background = c.border;
-        b.title = c.id;
-        b.onclick = () => pickColor(c.id);
-        colors.appendChild(b);
-      });
-      document.getElementById("profileCustomColor").value = pal.id.startsWith("#") ? pal.id : pal.dot;
-      const emojis = document.getElementById("profileEmojis");
-      emojis.innerHTML = "";
-      EMOJIS.forEach(e => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "emoji-btn";
-        b.textContent = e;
-        if (e === profileDraft.avatar) { b.style.background = pal.border; b.style.borderColor = pal.dot; }
-        b.onclick = () => pickAvatar(e);
-        emojis.appendChild(b);
-      });
-    }
-    function pickColor(id) { profileDraft.palette = id; renderProfileEditor(); }
-    function pickAvatar(a) { profileDraft.avatar = a; renderProfileEditor(); }
-    /* Fotoğraf ortadan kare kırpılıp küçültülür; kayıt şişmesin */
-    function pickPhoto(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = "";
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        const size = 128, side = Math.min(img.width, img.height);
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = size;
-        canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-        URL.revokeObjectURL(url);
-        pickAvatar(canvas.toDataURL("image/jpeg", 0.8));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); showToast("Fotoğraf okunamadı."); };
-      img.src = url;
-    }
-    function closeProfileModal() { document.getElementById("profileModal").classList.remove("open"); }
-    function saveProfile() {
-      const p = state.profiles.find(x => x.id === profileDraft.id);
-      const name = document.getElementById("profileName").value.trim();
-      if (!name) { showToast("İsim girin."); return; }
-      if (p) {
-        p.name = name;
-        p.palette = profileDraft.palette;
-        p.avatar = profileDraft.avatar;
-        saveState();
-        renderAll();
-        showToast("Kişi kaydedildi.");
-      }
-      closeProfileModal();
+    function renameProfile(id) {
+      const p = state.profiles.find(x => x.id === id);
+      if (!p) return;
+      const next = prompt("Profil adını düzenle:", p.name);
+      if (!next || !next.trim()) return;
+      p.name = next.trim();
+      saveState();
+      renderAll();
+      showToast("Profil adı güncellendi.");
     }
 
     function deleteProfile(id) {
@@ -1163,26 +1012,28 @@
         const pal = getPalette(p.palette, idx);
         const isActive = p.id === state.activeProfileId;
         const wrap = document.createElement("div");
-        wrap.className = "profile-chip-wrap";
-        wrap.style.background = isActive ? pal.border : pal.bg;
+        wrap.className = "profile-chip-wrap" + (isActive ? " active" : "");
+        wrap.style.background = isActive ? pal.dot : pal.bg;
         wrap.style.borderColor = isActive ? pal.dot : pal.border;
-        wrap.style.borderWidth = isActive ? "2px" : "1px";
-        wrap.style.color = pal.text;
+
+        const dot = document.createElement("span");
+        dot.className = "profile-dot";
+        dot.style.background = isActive ? "#fff" : pal.dot;
+        wrap.appendChild(dot);
 
         const btn = document.createElement("button");
         btn.className = "profile-chip-btn";
-        btn.style.color = pal.text;
-        btn.style.paddingLeft = "4px";
-        btn.innerHTML = avatarHtml(p, pal) + " " + escapeHtml(p.name);
+        btn.textContent = p.name;
+        btn.style.color = isActive ? "#fff" : pal.text;
         btn.onclick = () => { state.activeProfileId = p.id; saveState(); renderAll(); };
         wrap.appendChild(btn);
 
         if (isActive) {
           const editBtn = document.createElement("button");
           editBtn.className = "profile-edit-btn";
-          editBtn.title = "Düzenle";
+          editBtn.title = "İsmi düzenle";
           editBtn.textContent = "✎";
-          editBtn.onclick = (e) => { e.stopPropagation(); openProfileModal(p.id); };
+          editBtn.onclick = (e) => { e.stopPropagation(); renameProfile(p.id); };
           wrap.appendChild(editBtn);
         }
         row.appendChild(wrap);
@@ -1237,14 +1088,6 @@
         del.className = "btn btn-danger";
         del.textContent = "Sil";
         del.onclick = () => deleteProfile(p.id);
-        const av = document.createElement("button");
-        av.type = "button";
-        av.className = "btn";
-        av.style.padding = "4px 6px";
-        av.title = "Renk ve avatar";
-        av.innerHTML = avatarHtml(p, getPalette(p.palette, idx));
-        av.onclick = () => openProfileModal(p.id);
-        row.appendChild(av);
         row.appendChild(inp);
         row.appendChild(swatches);
         row.appendChild(del);
@@ -1303,7 +1146,7 @@
             <div class="task-body">
               <div class="task-title ${isDone ? "done" : ""}">${escapeHtml(t.title)}</div>
               <div class="task-meta">
-                <span class="badge person" style="background:#fff;color:${pal.text};">${avatarHtml(prof, pal)} ${escapeHtml(prof.name)}</span>
+                <span class="badge person" style="background:#fff;color:${pal.text};">${escapeHtml(prof.name)}</span>
                 ${t.time ? `<span class="badge time">${t.time}</span>` : ""}
                 <span class="badge ${badge.cls}">${badge.text}</span>
                 ${t.silent ? `<span class="badge">Sessiz</span>` : ""}
@@ -1371,7 +1214,7 @@
           ? dayTasks.map(t => {
               const prof = getProfile(t.profileId);
               const pal = prof.palette;
-              return `<div class="task-item" style="background:${pal.bg};border-color:${pal.border};"><div class="task-body"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta"><span class="badge person" style="background:#fff;color:${pal.text};">${avatarHtml(prof, pal)} ${escapeHtml(prof.name)}</span>${t.time ? `<span class="badge time">${t.time}</span>` : ""}<span class="badge ${formatRepeatBadge(t).cls}">${formatRepeatBadge(t).text}</span></div></div></div>`;
+              return `<div class="task-item" style="background:${pal.bg};border-color:${pal.border};"><div class="task-body"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta"><span class="badge person" style="background:#fff;color:${pal.text};">${escapeHtml(prof.name)}</span>${t.time ? `<span class="badge time">${t.time}</span>` : ""}<span class="badge ${formatRepeatBadge(t).cls}">${formatRepeatBadge(t).text}</span></div></div></div>`;
             }).join("")
           : `<div style="color:var(--muted);font-size:0.88rem;">Bu gün için planlı görev yok.</div>`);
     }
@@ -1489,7 +1332,6 @@
       const repeatType = document.getElementById("taskRepeatType").value;
       const onceDate = document.getElementById("taskOnceDate").value || state.activeDate;
       const anchorDate = document.getElementById("taskStartDate").value || state.activeDate;
-      if (repeatType === "weekly" && !selectedDays.length) { showToast("En az bir gün seçin."); return; }
       const payload = {
         id: editingTaskId || ("t-" + Date.now()),
         profileId,
@@ -1503,17 +1345,7 @@
         onceDate,
         silent: document.getElementById("taskSilent").checked
       };
-      if (state.activeProfileId !== "all") state.activeProfileId = profileId;
       if (editingTaskId) {
-        const old = state.tasks.find(t => t.id === editingTaskId);
-        if (old && old.profileId !== profileId) {
-          Object.keys(state.completions).forEach(k => {
-            if (k.startsWith(old.profileId + ":") && k.endsWith(":" + old.id)) {
-              state.completions[profileId + k.slice(old.profileId.length)] = state.completions[k];
-              delete state.completions[k];
-            }
-          });
-        }
         state.tasks = state.tasks.map(t => t.id === editingTaskId ? payload : t);
       } else {
         state.tasks.push(payload);
@@ -1524,7 +1356,6 @@
       showToast("Görev kaydedildi.");
     }
     function deleteTask(id) {
-      if (!confirm("Bu görev silinsin mi?")) return;
       state.tasks = state.tasks.filter(t => t.id !== id);
       saveState();
       renderAll();
@@ -1563,8 +1394,8 @@
       reader.onload = function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.profiles) || !parsed.profiles.length) throw new Error("Geçersiz dosya");
-          state = { ...defaultState(), ...parsed, unlocked: true };
+          if (!parsed || typeof parsed !== "object") throw new Error("Geçersiz dosya");
+          state = { ...defaultState(), ...parsed };
           saveState();
           renderAll();
           showToast("Yedek başarıyla yüklendi.");
@@ -1589,7 +1420,6 @@
       } catch (e) { showToast("Yedek alınamadı."); }
     }
     function resetDemoData() {
-      if (!confirm("Tüm kişiler, görevler ve işaretler TÜM CİHAZLARDA silinip örneklere dönülecek. Emin misiniz?")) return;
       state = defaultState();
       saveState();
       renderAll();
@@ -1657,183 +1487,8 @@
     if (state.pin && !state.unlocked) {
       document.getElementById("lockScreen").classList.add("open");
     }
-
-    /* ---------- bulut eşitleme ---------- */
-    const SYNC_KEY = "gunluk_takip_sync_ortak";
-    let sync = {};
-    try { sync = JSON.parse(safeGet(SYNC_KEY) || "{}") || {}; } catch (e) {}
-    let syncBusy = false, syncTimer = null;
-
-    function shared(o) {
-      return JSON.parse(JSON.stringify({ profiles: o.profiles, tasks: o.tasks, completions: o.completions || {}, meals: o.meals || {} }));
-    }
-    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-    /* Bu cihazda değişen kayıt korunur, değişmeyen buluttan alınır */
-    function pick(b, l, r) { return same(l, b) ? r : l; }
-    function mergeMap(b, l, r) {
-      const out = {};
-      Object.keys({ ...r, ...l }).forEach(k => { const v = pick(b[k], l[k], r[k]); if (v !== undefined) out[k] = v; });
-      return out;
-    }
-    function mergeList(b, l, r) {
-      const map = a => Object.fromEntries(a.map(x => [x.id, x]));
-      return Object.values(mergeMap(map(b), map(l), map(r)));
-    }
-    function withoutSamples(local) {
-      const d = defaultState();
-      const plain = x => JSON.stringify({ ...x, anchorDate: "", onceDate: "" });
-      const samples = new Set([...d.tasks, ...d.profiles].map(plain));
-      const sampleMeal = JSON.stringify(Object.values(d.meals)[0]);
-      return {
-        profiles: local.profiles.filter(x => !samples.has(plain(x))),
-        tasks: local.tasks.filter(x => !samples.has(plain(x))),
-        completions: local.completions,
-        meals: Object.fromEntries(Object.entries(local.meals).filter(([, v]) => JSON.stringify(v) !== sampleMeal))
-      };
-    }
-    function isEmpty(o) {
-      return !o.profiles.length && !o.tasks.length && !Object.keys(o.completions).length && !Object.keys(o.meals).length;
-    }
-    function syncStatus(text) { document.getElementById("syncStatusText").textContent = text; }
-    /* Kayıt hatası yalnızca Ayarlar'da kalmasın, ana ekranda da görünsün */
-    function syncWarning(text) {
-      const el = document.getElementById("syncWarning");
-      el.textContent = text;
-      el.style.display = text ? "" : "none";
-    }
-    function scheduleSync() {
-      if (sync.base && same(shared(state), sync.base)) return;
-      syncStatus("Buluta kaydedilmeyi bekliyor…");
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(runSync, 600);
-    }
-    const PASS_KEY = "gunluk_takip_sifre";
-    let password = safeGet(PASS_KEY) || "", passSkipped = false;
-    function askPassword() {
-      if (passSkipped) return;
-      document.getElementById("passError").textContent = password ? "Şifre hatalı." : "";
-      document.getElementById("passScreen").classList.add("open");
-    }
-    function skipPassword() {
-      passSkipped = true;
-      document.getElementById("passScreen").classList.remove("open");
-    }
-    function submitPassword(e) {
-      e.preventDefault();
-      password = document.getElementById("passInput").value.trim();
-      if (!password) return;
-      safeSet(PASS_KEY, password);
-      document.getElementById("passError").textContent = "Kontrol ediliyor…";
-      runSync();
-    }
-    async function api(body) {
-      const res = await fetch("/api/gunluk", {
-        method: body ? "POST" : "GET", cache: "no-store",
-        headers: { "Content-Type": "application/json", "X-Sifre": encodeURIComponent(password) },
-        body: body ? JSON.stringify(body) : undefined
-      });
-      if (res.status === 401) { askPassword(); throw new Error("şifre gerekli"); }
-      if (res.status === 409) return { conflict: true };
-      if (res.status === 404) throw new Error("sunucu işlevi bulunamadı, HTTP 404");
-      if (!res.ok) {
-        const detay = await res.json().then(j => j.error).catch(() => "");
-        throw new Error(("HTTP " + res.status + " " + (detay || "")).trim());
-      }
-      document.getElementById("passScreen").classList.remove("open");
-      return res.json();
-    }
-    async function runSync() {
-      if (syncBusy) return;
-      syncBusy = true;
-      try {
-        let tamam = false;
-        for (let i = 0; i < 4; i++) {
-          const remote = await api();
-          const local = shared(state);
-          let next = local;
-          if (remote.data) {
-            const r = shared(remote.data);
-            const b = sync.base || { profiles: [], tasks: [], completions: {}, meals: {} };
-            const l = sync.base ? local : withoutSamples(local);
-            next = {
-              profiles: mergeList(b.profiles, l.profiles, r.profiles),
-              tasks: mergeList(b.tasks, l.tasks, r.tasks),
-              completions: mergeMap(b.completions, l.completions, r.completions),
-              meals: mergeMap(b.meals, l.meals, r.meals)
-            };
-          } else if (!sync.base && isEmpty(withoutSamples(local))) {
-            /* Hiç kullanılmamış tarayıcı buluta örnek veri yazmasın */
-            syncStatus("● Bulutta henüz kayıt yok. İlk değişiklikte kaydedilecek.");
-            syncWarning("");
-            tamam = true;
-            break;
-          }
-          if (!same(next, local)) {
-            Object.assign(state, shared(next));
-            if (state.activeProfileId !== "all" && !state.profiles.some(p => p.id === state.activeProfileId)) state.activeProfileId = "all";
-            safeSet(STORAGE_KEY, JSON.stringify(state));
-            renderAll();
-          }
-          if (!remote.data || !same(next, shared(remote.data))) {
-            const out = await api({ data: next, version: remote.version });
-            if (out.conflict) continue;
-          }
-          sync.base = shared(next);
-          safeSet(SYNC_KEY, JSON.stringify(sync));
-          syncStatus("● Buluta kaydedildi (" + new Date().toLocaleTimeString("tr-TR") + ")");
-          syncWarning("");
-          tamam = true;
-          break;
-        }
-        if (!tamam) throw new Error("sürekli çakışma");
-      } catch (e) {
-        const mesaj = "Buluta kaydedilemedi (" + e.message + "). Kayıt bu cihazda duruyor, tekrar denenecek.";
-        syncStatus("● " + mesaj);
-        syncWarning(mesaj);
-      }
-      syncBusy = false;
-      if (sync.base && !same(shared(state), sync.base)) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, 8000); }
-    }
     renderAll();
-
-    syncStatus("Eşitleniyor…");
-    runSync();
-    window.addEventListener("online", runSync);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) runSync(); });
-    setInterval(runSync, 30000);
-
-    document.getElementById("pinUnlockInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockWithPin(); });
-    /* Gün değiştiyse uygulamaya dönünce bugüne geç */
-    function refreshToday() {
-      const now = toIsoDate(new Date());
-      if (now === TODAY_ISO) return;
-      TODAY_ISO = now;
-      resetView();
-      saveState();
-      renderAll();
-    }
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday(); });
-    /* Başka sekmede yapılan değişiklik üzerine yazılmasın */
-    window.addEventListener("storage", e => {
-      if (e.key !== STORAGE_KEY) return;
-      const unlocked = state.unlocked;
-      const view = { activeDate: state.activeDate, calMonth: state.calMonth, filter: state.filter, tab: state.tab };
-      state = Object.assign(loadState(), view, { unlocked });
-      renderAll();
-    });
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    setInterval(() => { refreshToday(); checkReminders(); }, 30000);
-
-    /* Netlify rozeti alt köşeyi kaplıyor: rozet görünüyorsa alt menüye yer aç */
-    function fitBadge() {
-      const el = document.getElementById("nl-badge-frame");
-      const r = el && el.getBoundingClientRect();
-      const h = r && r.height ? Math.min(90, Math.max(0, Math.round(window.innerHeight - r.top))) : 0;
-      document.documentElement.style.setProperty("--badge", h + "px");
-    }
-    new MutationObserver(fitBadge).observe(document.documentElement, { childList: true, subtree: true });
-    window.addEventListener("resize", fitBadge);
-    setInterval(fitBadge, 1000);
+    setInterval(checkReminders, 30000);
   </script>
 </body>
 </html>
